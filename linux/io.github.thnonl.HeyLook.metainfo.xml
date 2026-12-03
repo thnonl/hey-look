@@ -240,6 +240,14 @@
   <releases>
     <!-- The version-bump commit of a release adds its entry FIRST (the newest release is the snap's version and the one the release
          workflow checks against the tag). -->
+    <release version="1.0.21" date="2026-12-03">
+      <description>
+        <p>Find attachments in a long conversation: every message that has files now shows a paperclip with the number of files. Click it to jump straight to the files, and the top of the conversation lists all of its attachments in one place.</p>
+        <p>The main window now opens where you left it, on the same screen and in the same place and size.</p>
+        <p>Updated some of the parts Hey Look! is built on, to keep your mail safe.</p>
+      </description>
+      <url>https://github.com/thnonl/hey-look/releases/tag/v1.0.21</url>
+    </release>
     <release version="1.0.20" date="2026-11-19">
       <description>
         <p>Pictures in a message: a newsletter with many pictures could flash once right after its pictures loaded, mostly when you opened it again and most clearly in dark mode. The message now stays still.</p>

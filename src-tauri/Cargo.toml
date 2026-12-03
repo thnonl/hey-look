@@ -1,6 +1,6 @@
 [package]
 name = "hey-look"
-version = "1.0.20"
+version = "1.0.21"
 description = "Hey Look! desktop mail client"
 license = "MIT"
 authors = ["thnonl"]

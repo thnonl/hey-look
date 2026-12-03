@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.21 — 2026-12-03
+
+### Added
+
+- Find attachments in a long conversation: every message that has files now shows a paperclip with the number of files. Click it to jump straight to the files, and the top of the conversation lists all of its attachments in one place
+- The main window now opens where you left it, on the same screen and in the same place and size
+
+### Changed
+
+- Updated some of the parts Hey Look! is built on, to keep your mail safe
+
 ## 1.0.20 — 2026-11-19
 
 ### Fixed
