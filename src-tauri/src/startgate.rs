@@ -422,7 +422,7 @@ pub fn start(app: &AppHandle, show_at_start: bool) {
         // a window that stays hidden (tray start) must not take the keyboard focus: with the default (`focus` true) wry moves the focus into the web view
         // (`MoveFocus`) as soon as the controller exists, a quarter of a second after the window, and that makes the hidden window the foreground window for
         // ~70 ms (QA BUG-1: it stole the keystrokes of what the person was typing at sign-in). A window that is shown at once gets the focus as before.
-        let take_focus = focus_at_creation(show_at_start, REQUESTED.load(Ordering::SeqCst));
+        let take_focus = focus_at_creation(show_at_start, REQUESTED.load(Ordering::SeqCst)) && !crate::identity::qa_place_second();
         let made = match config {
             Some(cfg) => tauri::WebviewWindowBuilder::from_config(&app, &cfg).and_then(|b| b.focused(take_focus).build()).map(|_| ()),
             None => Err(tauri::Error::Io(std::io::Error::other("no window in the config"))),

@@ -191,7 +191,7 @@ pub fn is_secondary(label: &str) -> bool {
 // ---------------------------------------------------------------- geometry (pure)
 
 /// A rectangle in physical pixels of the virtual desktop.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Rect {
     pub x: i32,
     pub y: i32,
@@ -200,15 +200,15 @@ pub struct Rect {
 }
 
 impl Rect {
-    fn right(&self) -> i32 {
+    pub fn right(&self) -> i32 {
         self.x + self.w
     }
 
-    fn bottom(&self) -> i32 {
+    pub fn bottom(&self) -> i32 {
         self.y + self.h
     }
 
-    fn center(&self) -> (i32, i32) {
+    pub fn center(&self) -> (i32, i32) {
         (self.x + self.w / 2, self.y + self.h / 2)
     }
 
@@ -216,7 +216,7 @@ impl Rect {
         self.w.max(0) as i64 * self.h.max(0) as i64
     }
 
-    fn overlap(&self, o: &Rect) -> i64 {
+    pub fn overlap(&self, o: &Rect) -> i64 {
         let w = (self.right().min(o.right()) - self.x.max(o.x)).max(0) as i64;
         let h = (self.bottom().min(o.bottom()) - self.y.max(o.y)).max(0) as i64;
         w * h
@@ -227,7 +227,7 @@ impl Rect {
         (self.x - o.x).abs() > tol || (self.y - o.y).abs() > tol || (self.w - o.w).abs() > tol || (self.h - o.h).abs() > tol
     }
 
-    fn contains(&self, o: &Rect) -> bool {
+    pub fn contains(&self, o: &Rect) -> bool {
         o.x >= self.x && o.y >= self.y && o.right() <= self.right() && o.bottom() <= self.bottom()
     }
 
@@ -270,36 +270,56 @@ const DEFAULT_SHARE: f64 = 0.9;
 /// A saved place is used when at least this much of the window is on a connected monitor (REQ-W5).
 const VISIBLE_SHARE: f64 = 0.5;
 
-fn phys(logical: f64, scale: f64) -> i32 {
+pub(crate) fn phys(logical: f64, scale: f64) -> i32 {
     (logical * scale).round() as i32
 }
 
 /// The monitor a rectangle is mostly on; the one that holds its center when none overlaps; None when there is no monitor.
-fn monitor_of<'a>(mons: &'a [Mon], r: &Rect) -> Option<&'a Mon> {
+pub(crate) fn monitor_of<'a>(mons: &'a [Mon], r: &Rect) -> Option<&'a Mon> {
     mons.iter()
         .filter(|m| r.overlap(&m.work) > 0)
         .max_by_key(|m| r.overlap(&m.work))
         .or_else(|| mons.iter().find(|m| m.work.contains_point(r.center())))
 }
 
-fn primary_of(mons: &[Mon]) -> Option<&Mon> {
+pub(crate) fn primary_of(mons: &[Mon]) -> Option<&Mon> {
     mons.iter().find(|m| m.primary).or_else(|| mons.first())
 }
 
 /// Shift (never resize) a rectangle so that it lies inside the work area; if it is larger than the area it is aligned to the top left.
-fn clamp_into(r: Rect, work: &Rect) -> Rect {
+pub(crate) fn clamp_into(r: Rect, work: &Rect) -> Rect {
     let x = if r.w >= work.w { work.x } else { r.x.clamp(work.x, work.right() - r.w) };
     let y = if r.h >= work.h { work.y } else { r.y.clamp(work.y, work.bottom() - r.h) };
     Rect { x, y, ..r }
 }
 
 /// Size in physical pixels: the logical `want` on this monitor, never below `min` (when the area allows it) and never above `share` of the area.
-fn size_on(m: &Mon, want: (f64, f64), min: (f64, f64), share: f64) -> (i32, i32) {
+pub(crate) fn size_on(m: &Mon, want: (f64, f64), min: (f64, f64), share: f64) -> (i32, i32) {
     let fit = |want: f64, min: f64, area: i32| {
         let cap = ((area as f64) * share).floor() as i32;
         phys(want, m.scale).max(phys(min, m.scale)).min(cap.max(1))
     };
     (fit(want.0, min.0, m.work.w), fit(want.1, min.1, m.work.h))
+}
+
+/// The rectangle a saved place gives now: its corner on a connected monitor (`prefer` when that is the monitor it was saved on, else the monitor it is on), the size
+/// of the save on that monitor (`size_of`), and only while at least [`VISIBLE_SHARE`] of it is on a connected monitor (clamped into that work area). `None` = the
+/// place is not usable (a monitor that is gone): the caller places the window by default. Shared by the pop-outs and the main window (mainplace.rs).
+pub(crate) fn saved_rect(s: &Saved, mons: &[Mon], fallback: &Mon, prefer: Option<&Mon>, size_of: impl Fn(&Mon) -> (i32, i32)) -> Option<Rect> {
+    let m = prefer
+        .or_else(|| monitor_of(mons, &Rect { x: s.x, y: s.y, w: 1, h: 1 }))
+        .or_else(|| {
+            // the saved corner may be off every monitor while part of the window is on one: look at the whole rectangle
+            let guess = Rect { x: s.x, y: s.y, w: phys(s.w, fallback.scale), h: phys(s.h, fallback.scale) };
+            monitor_of(mons, &guess)
+        })?;
+    let (w, h) = size_of(m);
+    let r = Rect { x: s.x, y: s.y, w, h };
+    let seen: i64 = mons.iter().map(|mm| r.overlap(&mm.work)).sum();
+    if r.area() > 0 && (seen as f64) >= VISIBLE_SHARE * r.area() as f64 {
+        return Some(clamp_into(r, &m.work));
+    }
+    None
 }
 
 /// Where a window of `kind` opens (REQ-W3, W5). In order of preference:
@@ -323,18 +343,8 @@ pub fn place(kind: Kind, saved: Option<&Saved>, mons: &[Mon], main: Option<Rect>
     // the place without the cascade
     let base = (|| {
         if let Some(s) = saved {
-            let m = monitor_of(mons, &Rect { x: s.x, y: s.y, w: 1, h: 1 }).or_else(|| {
-                // the saved corner may be off every monitor while part of the window is on one: look at the whole rectangle
-                let guess = Rect { x: s.x, y: s.y, w: phys(s.w, fallback.scale), h: phys(s.h, fallback.scale) };
-                monitor_of(mons, &guess)
-            });
-            if let Some(m) = m {
-                let (w, h) = size_of(m);
-                let r = Rect { x: s.x, y: s.y, w, h };
-                let seen: i64 = mons.iter().map(|mm| r.overlap(&mm.work)).sum();
-                if r.area() > 0 && (seen as f64) >= VISIBLE_SHARE * r.area() as f64 {
-                    return clamp_into(r, &m.work);
-                }
+            if let Some(r) = saved_rect(s, mons, fallback, None, size_of) {
+                return r;
             }
         }
         // centred over the main window when it is on screen, else over the primary monitor
@@ -359,7 +369,7 @@ pub fn place(kind: Kind, saved: Option<&Saved>, mons: &[Mon], main: Option<Rect>
     Placement { rect: Some(rect), size: (rect.w as f64 / fallback_scale(mons, &rect), rect.h as f64 / fallback_scale(mons, &rect)), maximized }
 }
 
-fn fallback_scale(mons: &[Mon], r: &Rect) -> f64 {
+pub(crate) fn fallback_scale(mons: &[Mon], r: &Rect) -> f64 {
     monitor_of(mons, r).or_else(|| primary_of(mons)).map(|m| m.scale).filter(|s| *s > 0.0).unwrap_or(1.0)
 }
 
@@ -644,7 +654,7 @@ pub fn set_overlay(app: &AppHandle, icon: Option<tauri::image::Image<'static>>) 
     }
 }
 
-fn monitors(app: &AppHandle) -> Vec<Mon> {
+pub(crate) fn monitors(app: &AppHandle) -> Vec<Mon> {
     let primary = app.primary_monitor().ok().flatten().map(|m| *m.position());
     app.available_monitors()
         .unwrap_or_default()
@@ -768,6 +778,27 @@ fn creation_hint(e: &str) -> &'static str {
     }
 }
 
+/// Puts a window at an OUTER rectangle (frame and title bar included: what the person sees, and what is remembered). The window API sets the inner size, so the frame of
+/// this window is taken off first (restoring an outer size as an inner one made a window grow at every open). Returns false when the window did not end up with that size.
+pub(crate) fn set_outer_rect(win: &tauri::WebviewWindow, r: &Rect) -> bool {
+    let frame = |win: &tauri::WebviewWindow| match (win.outer_size(), win.inner_size()) {
+        (Ok(o), Ok(i)) => ((o.width as i32 - i.width as i32).max(0), (o.height as i32 - i.height as i32).max(0)),
+        _ => (0, 0),
+    };
+    let (fw, fh) = frame(win);
+    let _ = win.set_size(tauri::PhysicalSize::new((r.w - fw).max(1) as u32, (r.h - fh).max(1) as u32));
+    let _ = win.set_position(tauri::PhysicalPosition::new(r.x, r.y));
+    // a move to a monitor with another scale may resize the window (WM_DPICHANGED): ask for the size once more
+    let now = win.outer_size().map(|o| (o.width as i32, o.height as i32)).unwrap_or((r.w, r.h));
+    if (now.0 - r.w).abs() > 2 || (now.1 - r.h).abs() > 2 {
+        let (fw, fh) = frame(win);
+        let _ = win.set_size(tauri::PhysicalSize::new((r.w - fw).max(1) as u32, (r.h - fh).max(1) as u32));
+        let _ = win.set_position(tauri::PhysicalPosition::new(r.x, r.y));
+        return win.outer_size().is_ok_and(|o| (o.width as i32 - r.w).abs() <= 2 && (o.height as i32 - r.h).abs() <= 2);
+    }
+    true
+}
+
 fn create(app: &AppHandle, kind: Kind, label: &str, token: &str, cascade: Option<Rect>) -> R<()> {
     let mons = monitors(app);
     let placement = place(kind, load_saved(app, kind).as_ref(), &mons, main_rect(app), cascade);
@@ -802,14 +833,7 @@ fn create(app: &AppHandle, kind: Kind, label: &str, token: &str, cascade: Option
     // the title bar has the theme the setting asks of it (never one fixed here: System = follow the OS), wintheme.rs
     crate::wintheme::apply_all(app, &format!("{label} created"));
     if let Some(r) = placement.rect {
-        // the placement is the OUTER rectangle (frame and title bar included: what the person sees, and what is remembered); the window API sets
-        // the inner size, so the frame of this window is taken off (restoring an outer size as an inner one made a window grow at every open)
-        let (fw, fh) = match (win.outer_size(), win.inner_size()) {
-            (Ok(o), Ok(i)) => ((o.width as i32 - i.width as i32).max(0), (o.height as i32 - i.height as i32).max(0)),
-            _ => (0, 0),
-        };
-        let _ = win.set_size(tauri::PhysicalSize::new((r.w - fw).max(1) as u32, (r.h - fh).max(1) as u32));
-        let _ = win.set_position(tauri::PhysicalPosition::new(r.x, r.y));
+        set_outer_rect(&win, &r);
         let scale = fallback_scale(&mons, &r);
         if let Some(e) = reg(app).get_mut(label) {
             e.rect = Some(r);
@@ -1097,26 +1121,32 @@ fn note_geometry(app: &AppHandle, window: &tauri::Window, label: &str) {
 /// - otherwise the rectangle is taken when it differs from the known one by more than a couple of pixels: the events that follow the
 ///   creation of the window (it is sized and placed after it was built) change nothing and are not a decision of the person.
 pub fn apply_geometry(e: &mut Entry, now: Option<Rect>, scale: f64, maximized: bool, odd: bool) -> bool {
+    let changed = apply_geo(&mut e.rect, &mut e.scale, &mut e.maximized, now, scale, maximized, odd);
+    if changed {
+        e.moves += 1;
+        e.dirty = true;
+    }
+    changed
+}
+
+/// The rule of [`apply_geometry`] on the three values it changes (the main window keeps the same three, mainplace.rs).
+pub fn apply_geo(rect: &mut Option<Rect>, scale: &mut f64, was_maximized: &mut bool, now: Option<Rect>, now_scale: f64, maximized: bool, odd: bool) -> bool {
     if odd {
         return false;
     }
     let mut changed = false;
-    if e.maximized != maximized {
-        e.maximized = maximized;
+    if *was_maximized != maximized {
+        *was_maximized = maximized;
         changed = true;
     }
     if !maximized {
-        if let Some(rect) = now {
-            if e.rect.is_none_or(|known| known.differs(&rect, 2)) {
-                e.rect = Some(rect);
-                e.scale = scale;
+        if let Some(r) = now {
+            if rect.is_none_or(|known| known.differs(&r, 2)) {
+                *rect = Some(r);
+                *scale = now_scale;
                 changed = true;
             }
         }
-    }
-    if changed {
-        e.moves += 1;
-        e.dirty = true;
     }
     changed
 }

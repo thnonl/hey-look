@@ -28,6 +28,27 @@ pub fn init(identifier: &str) {
     let _ = IDENTIFIER.set(identifier.to_string());
 }
 
+/// Pure decision: a QA kit (cargo feature `qa-secrets`) on the shipped identifier would be handed to the owner's running app by the single-instance plugin (and share its data and
+/// credential names), so it must not start.
+pub fn qa_needs_own_identifier(qa_kit: bool, identifier: &str) -> bool {
+    qa_kit && identifier == SHIPPED_ID
+}
+
+/// Called at the very start, before the single-instance plugin exists: a QA kit that carries the shipped identifier says so (stderr, startup log, a `.refused.txt` next to the
+/// exe, which a GUI program without a console needs) and ends with exit code 2, with no window and no signal to a running instance. Does nothing in any other build.
+pub fn refuse_shipped_identifier_in_qa(identifier: &str) {
+    if !qa_needs_own_identifier(cfg!(feature = "qa-secrets"), identifier) {
+        return;
+    }
+    let msg = r#"QA build needs its own identifier, e.g. --config {"identifier":"thnonl.heylook.qa.<name>"}"#;
+    crate::startup::line("qa", msg);
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = std::fs::write(exe.with_extension("refused.txt"), format!("{msg}
+"));
+    }
+    std::process::exit(2);
+}
+
 /// The application identifier of this build (the shipped one before `init`, e.g. in unit tests).
 pub fn identifier() -> &'static str {
     IDENTIFIER.get().map(String::as_str).unwrap_or(SHIPPED_ID)
@@ -181,6 +202,16 @@ pub fn qa_forced_smtp_failure() -> Option<(&'static str, &'static str)> {
     }
     #[cfg(not(feature = "qa-secrets"))]
     None
+}
+
+/// QA kits only (cargo feature `qa-secrets`; always false in any other build): `HEYLOOK_QA_PLACE=second` puts the main window on the second monitor at its first show
+/// (when no place is remembered yet) and never takes the foreground from the program the tester is using: the window is made and shown without activation (mainplace.rs).
+/// Lives here because this file is the one place that knows about the QA feature (scripts/test-qa-secrets-off.mjs).
+pub fn qa_place_second() -> bool {
+    #[cfg(feature = "qa-secrets")]
+    return std::env::var("HEYLOOK_QA_PLACE").is_ok_and(|v| v.trim().eq_ignore_ascii_case("second"));
+    #[cfg(not(feature = "qa-secrets"))]
+    false
 }
 
 /// The credential store entry `user` of this process. The one function in the app that builds a credential.
@@ -364,6 +395,29 @@ mod tests {
                 assert!(!bare, "{path}: use identity::entry");
             }
         }
+    }
+
+    /// A QA kit on the shipped identifier is refused; any other identifier, and any build without the QA feature, starts.
+    #[test]
+    fn a_qa_kit_needs_its_own_identifier() {
+        assert!(qa_needs_own_identifier(true, SHIPPED_ID));
+        assert!(!qa_needs_own_identifier(true, "thnonl.heylook.qa.attnav"));
+        assert!(!qa_needs_own_identifier(false, SHIPPED_ID), "a release or CI build is the shipped identifier");
+        assert!(!qa_needs_own_identifier(false, "thnonl.heylook.qa.x"));
+    }
+
+    /// The QA wish for the second monitor exists only with the QA feature: without it the function is a plain `false` (and no other file names the feature, scripts/test-qa-secrets-off.mjs).
+    #[test]
+    fn source_guard_qa_place_second_is_off_without_the_feature() {
+        let code = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/identity.rs")).unwrap().replace("
+", "
+");
+        let f = &code[code.find("pub fn qa_place_second").unwrap()..];
+        let f = &f[..f.find("
+}
+").unwrap()];
+        assert!(f.contains("#[cfg(feature = \"qa-secrets\")]") && f.contains("#[cfg(not(feature = \"qa-secrets\"))]
+    false"), "{f}");
     }
 
     /// 1.0.12: the one Keychain item exists on macOS only (and not in a QA-secrets kit); Windows, Linux, the Store version and the QA file store keep what they had.

@@ -81,6 +81,7 @@ mod outgoing;
 mod openpgp;
 mod pgpmail;
 mod pgpstore;
+mod mainplace;
 mod popout;
 mod quitwait;
 mod rawcache;
@@ -6931,6 +6932,8 @@ pub fn run() {
     // (how a PDF attachment is previewed on this system is decided, and logged, once: pdfmode.rs; the content security policy is never changed for it)
     pdfmode::view();
     identity::init(&context.config().identifier);
+    // a QA kit on the shipped identifier would be handed to the owner's running app by the single-instance plugin below: it does not start (identity.rs)
+    identity::refuse_shipped_identifier_in_qa(&context.config().identifier);
     // the Microsoft Store package keeps its data in its own folders: the data folder is LocalState and the web view's folder LocalCache (every window, the
     // main one, the gated one and the pop-outs, takes it from here; see pkg.rs). Unpackaged copies are not touched.
     if let Some(d) = pkg::dirs() {
@@ -6943,6 +6946,13 @@ pub fn run() {
             w.devtools = Some(false);
         }
         startup::line("devtools", "this QA build makes its windows without the web view inspector (no Inspect Element; HEYLOOK_DEVTOOLS=1 keeps it)");
+    }
+    // a QA kit that must not take the foreground (HEYLOOK_QA_PLACE=second, identity.rs): the window is made without the focus, and shown without activation (mainplace.rs)
+    if identity::qa_place_second() {
+        for w in context.config_mut().app.windows.iter_mut() {
+            w.focus = false;
+        }
+        startup::line("window", "QA place: the main window is made and shown without the focus (HEYLOOK_QA_PLACE=second)");
     }
     // a start that fails ends in a message the person can read, not in a silent exit (see startfail.rs)
     startfail::install_panic_hook();
@@ -7171,7 +7181,11 @@ pub fn run() {
             if let tauri::WindowEvent::Focused(true) = event {
                 shell::mac_notify_focus();
             }
+            // the window's place, size and maximized flag are remembered (mainplace.rs)
+            mainplace::on_event(window, event);
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                // what the window is now is written down before it is hidden to the tray (or the quit starts)
+                mainplace::flush(window.app_handle());
                 let db = window.app_handle().state::<AppState>().db.clone();
                 startup::stage(Some(window.app_handle()), &format!("window close requested (hides to the tray: {})", shell::close_to_tray(&db)));
                 if shell::close_to_tray(&db) {
@@ -7440,6 +7454,7 @@ pub fn run() {
                 startup::stage(Some(app), "exit: the event loop ended, closing the push sessions and committing the queued actions");
                 idle::shutdown();
                 flush_pending(app);
+                mainplace::flush(app);
                 update::install_on_exit(app);
                 startup::stage(Some(app), "exit: done, the process ends");
             }
@@ -8089,6 +8104,7 @@ mod quit_tests {
     /// - startfail.rs: the app could not start (Windows message box, then exit code 1): there is no page and no draft or send yet.
     /// - lib.rs `run`: `--remove-saved-credentials` (the Windows uninstaller's call, credwipe.rs) only talks to the credential store and ends at once; it is the first thing `run` does,
     ///   before any window, page, draft or send exists.
+    /// - identity.rs `refuse_shipped_identifier_in_qa`: a QA kit on the shipped identifier ends with exit code 2 at the very start of `run` (before the single-instance plugin, any window, page, draft or send); never in a release build.
     /// - lib.rs `leave_on_signal` (Linux, W5.9): a log out or a `kill` (SIGTERM, SIGHUP, SIGINT) leaves by `app.exit(0)`, the exit road that closes the push sessions and commits the queued actions, with the
     ///   watchdog; a second signal ends the process at once (`process::exit(1)`). There is no one to ask: the session is ending.
     #[test]
@@ -8113,7 +8129,7 @@ mod quit_tests {
         found.sort();
         assert_eq!(
             found,
-            vec![("lib.rs".to_string(), 6, 0), ("startfail.rs".to_string(), 1, 0), ("startup.rs".to_string(), 0, 1), ("update.rs".to_string(), 1, 1)],
+            vec![("identity.rs".to_string(), 1, 0), ("lib.rs".to_string(), 6, 0), ("startfail.rs".to_string(), 1, 0), ("startup.rs".to_string(), 0, 1), ("update.rs".to_string(), 1, 1)],
             "a way to end or restart the process was added or removed: make sure it goes through the quit sequence (request_quit) or is justified in the comment above"
         );
     }
