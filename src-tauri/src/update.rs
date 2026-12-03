@@ -1230,6 +1230,13 @@ pub fn outbox_busy(state: tauri::State<'_, AppState>) -> bool {
 
 #[cfg(test)]
 mod tests {
+    /// A release build never reads the QA endpoint override, so an http localhost manifest cannot be set.
+    #[cfg(not(debug_assertions))]
+    #[test]
+    fn a_release_build_ignores_the_update_endpoint_override() {
+        assert!(super::endpoint_override().is_none());
+    }
+
     use super::*;
     use std::io::{Read, Write};
     use std::sync::atomic::AtomicUsize;
@@ -1484,6 +1491,7 @@ mod tests {
     }
 
     /// A managed copy answers `Managed` to every trigger without one request, whatever the manifest says, and keeps nothing.
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn managed_copy_never_asks_the_server() {
         let s = manifest_stub(manifest("9.9.9", "https://github.com/thnonl/hey-look/releases/download/v9.9.9/x"));
@@ -1942,6 +1950,7 @@ mod tests").unwrap()];
         run(&app, &new_db(), &AtomicBool::new(false), &ctx(&s.base, now, current), Trigger::Manual)
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn stub_available_and_persistence() {
         let db = new_db();
@@ -1968,6 +1977,7 @@ mod tests").unwrap()];
         assert!(valid_cache(db::get_setting(&c, "update_cache").as_deref(), &v("1.0.0")).is_some());
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn stub_asset_link_outside_the_allow_list_is_flagged() {
         let s = manifest_stub(manifest("1.1.0", "http://127.0.0.1:1/x.exe"));
@@ -1979,6 +1989,7 @@ mod tests").unwrap()];
         assert!(!r.info.unwrap().asset.unwrap().url_ok);
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn stub_up_to_date_and_newer_build() {
         let m = manifest("1.1.0", "https://github.com/thnonl/hey-look/releases/download/v1.1.0/x.exe");
@@ -1990,6 +2001,7 @@ mod tests").unwrap()];
         assert_eq!(r.info.unwrap().latest, "1.1.0");
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn stub_manifest_with_a_v_prefix_and_no_platform_for_us() {
         let m = serde_json::json!({ "version": "v1.1.0", "notes": null, "platforms": { "plan9-mips": { "url": "https://x", "signature": "c2ln" } } }).to_string();
@@ -2001,6 +2013,7 @@ mod tests").unwrap()];
         assert_eq!(one(http(200, &[], &m), "1.1.0", 1).kind, Kind::UpToDate);
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn stub_statuses_and_garbage() {
         assert_eq!(one(http(404, &[], "{}"), "1.0.0", 100).kind, Kind::NoRelease);
@@ -2016,6 +2029,7 @@ mod tests").unwrap()];
         assert_eq!(one(http(204, &[], ""), "1.0.0", 100).kind, Kind::UpToDate);
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn one_check_is_one_request_whatever_the_answer() {
         // the answer of Python's http.server for a missing file (HTTP/1.0, an HTML body). QA saw two log lines per 404 from such a server: that server
@@ -2044,6 +2058,7 @@ Content-Length: {}
         }
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn stub_failures_are_remembered() {
         let db = new_db();
@@ -2059,6 +2074,7 @@ Content-Length: {}
         assert_eq!(s.count("/latest.json"), 2);
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn stub_offline_closed_port_and_timeout() {
         let closed = {
@@ -2077,6 +2093,7 @@ Content-Length: {}
         assert_eq!(CHECK_TIMEOUT, Duration::from_secs(15));
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn stub_sends_only_the_manifest_request() {
         let s = manifest_stub(manifest("1.0.0", "https://github.com/x"));
@@ -2085,6 +2102,7 @@ Content-Length: {}
         assert_eq!(s.hits.lock().unwrap().as_slice(), ["/latest.json"]);
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn stub_concurrent_calls_make_one_request() {
         let db = new_db();
@@ -2104,6 +2122,7 @@ Content-Length: {}
         assert!(!busy.load(Ordering::SeqCst));
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn stub_disabled_throttled_and_flow_use_the_cache() {
         let db = new_db();
@@ -2147,6 +2166,7 @@ Content-Length: {}
 
     /// F-20 through the whole check, on every system: the user saw "up to date" (1.0.3) a little while ago, 1.0.4 is published, the app
     /// is launched again.
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn a_launch_a_little_after_a_check_asks_again_instead_of_showing_the_stored_answer() {
         let s = manifest_stub(manifest("1.0.4", "https://github.com/thnonl/hey-look/releases/download/v1.0.4/HeyLook_1.0.4_darwin_universal.app.tar.gz"));
@@ -2175,6 +2195,7 @@ Content-Length: {}
     /// F-20 follow-up: what each kind of answer does to the stored offer and to the retry delay. A server that cannot answer (429, 5xx, 403, a
     /// timeout) is a FAILED check: the offer the app knows stays, the attempt is recorded as failed (retry after 5 minutes for a launch, 15
     /// for a window), nothing is cleared. A 404 (there is no latest.json) is the only "no release", as before.
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn a_server_that_cannot_answer_keeps_the_stored_offer_and_is_retried_soon() {
         let state = Arc::new(Mutex::new(200u16));
@@ -2261,6 +2282,7 @@ Content-Length: {}
         db
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn a_failed_check_keeps_the_known_offer_and_never_rewrites_the_cache() {
         let state = Arc::new(Mutex::new(0u8)); // 0 = ok, 1 = garbage, 2 = 404
@@ -2323,6 +2345,7 @@ Content-Length: {}
         assert_eq!((r.kind, r.info, r.from_cache), (Kind::Throttled, None, false));
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn a_download_only_fetches_the_version_the_user_agreed_to() {
         let (s, app, _update) = update_for(|| resp(http(200, &[], "package")));
@@ -2351,6 +2374,7 @@ Content-Length: {}
         assert!(same_version("1.2.3", "v1.2.3") && !same_version("1.2.3", "1.2.4") && !same_version("x", "x"));
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn a_kept_package_is_installed_at_quit_only_after_later_in_this_run() {
         let (_s, _app, update) = update_for(|| resp(http(200, &[], "hello")));
@@ -2369,6 +2393,7 @@ Content-Length: {}
         assert!(UpdState::default().take_for_exit().is_none());
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn switched_off_means_no_request_and_no_cached_download_offer_to_resume() {
         let db = new_db();
@@ -2387,6 +2412,7 @@ Content-Length: {}
         assert_eq!(s.count("/latest.json"), hits, "no request at all while automatic checks are off");
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn bad_stored_values_count_as_missing() {
         let db = new_db();
@@ -2452,6 +2478,7 @@ Content-Length: {}
         (res, ev)
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn download_with_a_bad_signature_fails_at_verify() {
         let (_s, _app, update) = update_for(|| resp(http(200, &[], "hello")));
@@ -2462,6 +2489,7 @@ Content-Length: {}
         assert!(ev.contains(&DlEvent::Progress { received: 5 }));
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn download_http_error_and_dropped_connection() {
         let (_s, _app, update) = update_for(|| resp(http(404, &[], "")));
@@ -2476,6 +2504,7 @@ Content-Length: {}
         assert_eq!(res, Err(dl_failed("download", "The connection was lost.")));
     }
 
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn download_stall_and_cancel() {
         let slow = || Resp { raw: b"HTTP/1.1 200 OK\r\nContent-Length: 1000\r\nConnection: close\r\n\r\n0123456789".to_vec(), delay: Duration::ZERO, hold: Duration::from_secs(5) };
@@ -2495,6 +2524,7 @@ Content-Length: {}
 
     /// QA OBS-6: a burst of data and then silence left the progress line at the first chunk (the events are throttled to 10 per second
     /// and nothing sent the last value). The UI must be told the byte count that really arrived.
+    #[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
     #[test]
     fn the_last_byte_count_reaches_the_ui_even_when_the_download_stalls() {
         let burst = || {

@@ -44,11 +44,11 @@ ignore = [
     # the user's own computer, an attacker has to measure timing or microarchitectural effects of that machine. Revisit with the next pgp release.
     # 2026-10-24; approved by the lead (fix46)
     "RUSTSEC-2026-0387",
-    # curve25519-dalek 4.1.3: RUSTSEC-2026-0620 (wrong scalar multiplication in the AVX-512 backend; fixed only in 5.1.0, published 2026-11-29). Only the AVX-512 backend is
-    # affected; in 4.0.0-4.1.3 it exists only on a nightly compiler on a CPU with avx512ifma+avx512vl. Our release builds use the pinned stable toolchain (RUST_VERSION in
-    # release.yml, no nightly, no -C target-cpu=native, no curve25519_dalek_backend cfg), so the backend is never compiled. x25519 is unaffected by the advisory.
-    # Used only through pgp 0.21.x (ed25519-dalek 2.2 and x25519-dalek 2.0.1 pin curve25519-dalek ^4; pgp 0.21.1, the latest, still does), in src/openpgp.rs only.
-    # There is no 4.x fix, so the upgrade has to wait for a pgp release that uses dalek 5. Revisit with the next pgp release.
-    # 2026-12-03; proposed by the coder for the 1.0.21 patch, approval by the lead/owner pending
+    # curve25519-dalek 4.1.3: RUSTSEC-2026-0620 (wrong scalar multiplication in the AVX-512 backend; fixed only in 5.1.0, published 2026-11-29). In 4.0.0-4.1.3 the affected
+    # backend is compiled only with a nightly compiler and runs only on a CPU with avx512ifma + avx512vl. Our release builds use the pinned stable toolchain
+    # (RUST_VERSION in release.yml), so the backend is never compiled. x25519 is unaffected by the advisory. The only dependent is pgp 0.21.x (ed25519-dalek 2.2 and
+    # x25519-dalek 2.0.1 pin curve25519-dalek ^4; pgp 0.21.1, the latest, still does), used in src/openpgp.rs.
+    # Remove this entry when pgp allows curve25519-dalek >= 5.1.0.
+    # 2026-12-03; approved by the lead
     "RUSTSEC-2026-0620",
 ]

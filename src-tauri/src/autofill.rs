@@ -43,7 +43,10 @@ impl State {
 }
 
 #[cfg(windows)]
-pub use win::{plugin, report};
+pub use win::plugin;
+// `report` feeds the debug-only test bridge (testbridge/native.rs); a release build has no use for it
+#[cfg(all(windows, debug_assertions))]
+pub use win::report;
 
 #[cfg(windows)]
 mod win {

@@ -371,6 +371,7 @@ fn log(env: &Env) -> Vec<String> {
 
 // ---------------------------------------------------------------- discovery
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn discovery_finds_the_calendars_by_the_well_known_path_with_names_colours_and_rights() {
     let mut w = world();
@@ -397,6 +398,7 @@ fn discovery_finds_the_calendars_by_the_well_known_path_with_names_colours_and_r
     assert!(l.iter().all(|x| x.ends_with("auth=true")), "every request carried the credentials: {l:?}");
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn a_server_that_answers_at_its_root_and_one_with_the_calendar_url_itself_are_found() {
     // path 1: the address entered is the DAV root (a Baikal style address): the principal is asked there first
@@ -429,6 +431,7 @@ fn a_server_that_answers_at_its_root_and_one_with_the_calendar_url_itself_are_fo
     assert_eq!((d.homes.len(), d.calendars.len(), d.calendars[0].name.as_str()), (0, 1, "Work"));
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn discovery_errors_are_sorted_into_the_sentences_of_the_dialog() {
     let env = serve(world());
@@ -472,6 +475,7 @@ fn discovery_errors_are_sorted_into_the_sentences_of_the_dialog() {
     assert_eq!(DavErr::Redirect("127.0.0.2".into()).connect_text(), "CAL_DAV_REDIRECT: The server sent Hey Look! to another address (127.0.0.2). Hey Look! stopped there to keep your password safe.");
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn credentials_go_only_where_the_person_pointed() {
     // a redirect to another host: refused, and the other host never sees the Authorization header
@@ -571,6 +575,7 @@ fn setup(env: &Env) -> (CalDavProvider, RemoteCalendar) {
     (p, cal)
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn the_first_download_and_the_next_rounds_use_the_sync_token_and_download_only_what_changed() {
     let mut w = world();
@@ -608,6 +613,7 @@ fn the_first_download_and_the_next_rounds_use_the_sync_token_and_download_only_w
     assert_eq!(next.replace.len(), 2);
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn a_token_the_server_forgot_means_a_full_download_without_an_error_state() {
     let mut w = world();
@@ -647,6 +653,7 @@ fn a_token_the_server_forgot_means_a_full_download_without_an_error_state() {
     let _ = first;
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn a_report_the_server_sends_in_parts_is_followed_to_its_end() {
     let mut w = world();
@@ -661,6 +668,7 @@ fn a_report_the_server_sends_in_parts_is_followed_to_its_end() {
     assert_eq!(log(&env).iter().filter(|l| l.starts_with("REPORT")).count() >= 4, true);
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn a_server_without_sync_tokens_uses_the_ctag_and_downloads_only_changed_etags() {
     let mut w = world();
@@ -693,6 +701,7 @@ fn a_server_without_sync_tokens_uses_the_ctag_and_downloads_only_changed_etags()
     assert_eq!(env.w.lock().unwrap().multiget_sizes.last(), Some(&1), "only the changed resource");
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn many_resources_are_downloaded_in_batches_of_50() {
     let mut w = world();
@@ -706,6 +715,7 @@ fn many_resources_are_downloaded_in_batches_of_50() {
     assert_eq!(env.w.lock().unwrap().multiget_sizes, vec![50, 50, 20]);
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn a_401_during_sync_is_access_ended_and_busy_answers_back_off() {
     let mut w = world();
@@ -793,6 +803,7 @@ fn rights_organizers_and_my_own_answer_decide_what_can_be_changed() {
     assert_eq!(m.uid, "u1");
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn a_read_only_calendar_and_the_colour_come_through_the_calendar_list() {
     let mut w = world();
@@ -892,6 +903,7 @@ fn flat(s: &str) -> String {
 /// What another client wrote: lines the app does not manage.
 const RICH: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Other//EN\r\nBEGIN:VEVENT\r\nUID:rich@other\r\nDTSTAMP:20261001T080000Z\r\nDTSTART:20261020T090000Z\r\nDTEND:20261020T100000Z\r\nSEQUENCE:3\r\nSUMMARY:Dentist\r\nX-HL-TEST:keep\r\nATTACH;FMTTYPE=application/pdf:https://example.org/a.pdf\r\nBEGIN:VALARM\r\nACTION:AUDIO\r\nTRIGGER:-PT5M\r\nEND:VALARM\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Reminder\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn a_new_event_is_put_with_if_none_match_and_an_edit_keeps_what_the_other_client_wrote() {
     let env = serve(world());
@@ -940,6 +952,7 @@ fn a_new_event_is_put_with_if_none_match_and_an_edit_keeps_what_the_other_client
     assert_eq!(p.update(&cal, &id, &got.etag, &patch).unwrap_err(), SyncErr::NotFound);
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn the_answers_of_a_server_that_refuses_a_write_are_sorted() {
     let draft = EventDraft { summary: "x".into(), start: T0, end: T0 + 3600, ..Default::default() };
@@ -992,6 +1005,7 @@ fn the_answers_of_a_server_that_refuses_a_write_are_sorted() {
     assert_eq!(error_text(&SyncErr::Conflict, "Nextcloud", "Work", "me@x.y"), "CAL_CONFLICT: This event was changed in Nextcloud, so its latest version is shown.");
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn an_answer_to_an_invitation_changes_only_my_partstat() {
     let invite = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:inv@other\r\nDTSTART:20261020T090000Z\r\nDTEND:20261020T100000Z\r\nSUMMARY:Meeting\r\nORGANIZER;CN=Mai:mailto:mai@x.y\r\nATTENDEE;CN=Mai;PARTSTAT=ACCEPTED:mailto:mai@x.y\r\nATTENDEE;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;X-NUM-GUESTS=1:mailto:QA1@example.test\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
@@ -1089,6 +1103,7 @@ impl Setup {
     }
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn the_scopes_of_a_series_write_overrides_exdates_and_a_cut_into_the_resource() {
     use super::super::write;
@@ -1165,6 +1180,7 @@ fn the_scopes_of_a_series_write_overrides_exdates_and_a_cut_into_the_resource() 
     assert!(s.shown().iter().all(|x| x.starts_with("Weekly sync (new)")));
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn a_conflict_shows_the_servers_version_and_a_single_event_is_created_edited_and_deleted_through_the_engine() {
     use super::super::write;
@@ -1244,6 +1260,7 @@ fn the_app_sends_the_invitations_only_where_the_server_does_not() {
     assert!(!crate::calendar::list_calendars(&c).unwrap().into_iter().find(|x| x.id == cal2).unwrap().app_invites);
 }
 
+#[cfg(debug_assertions)] // plain http to this machine is accepted in debug builds only (caldav.rs scheme_allowed, update.rs endpoint_override)
 #[test]
 fn a_resource_moves_to_another_calendar_and_a_calendar_is_made_with_mkcalendar() {
     let mut w = world();
@@ -1289,4 +1306,14 @@ fn a_resource_moves_to_another_calendar_and_a_calendar_is_made_with_mkcalendar()
     let env = serve(w);
     let (p, _) = setup(&env);
     assert!(p.create_calendar("x").is_err());
+}
+
+/// A release build refuses plain http, even to this machine (the debug-only http tests above need the QA servers).
+#[cfg(not(debug_assertions))]
+#[test]
+fn plain_http_is_refused_in_a_release_build() {
+    for u in ["http://localhost:8080/", "http://127.0.0.1/", "http://[::1]/", "http://example.test/"] {
+        assert!(!super::scheme_allowed(&reqwest::Url::parse(u).unwrap()), "{u}");
+    }
+    assert!(super::scheme_allowed(&reqwest::Url::parse("https://example.test/").unwrap()));
 }
