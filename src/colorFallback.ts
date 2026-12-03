@@ -30,15 +30,17 @@ const DARK_BG = "#1b1c20"; // --bg of the dark theme
 /** The tokens of one theme from the accent (a #rrggbb): the custom properties of App.css that use color-mix(), with the same maths. `bg` is the page behind the tint. */
 function themeTokens(accentBase: string, dark: boolean, bg: string = dark ? DARK_BG : WHITE): Record<string, string> {
   if (dark) {
-    // :root[data-theme="dark"]: --accent = base + 40% white; --accent-hover = accent + 16% white; --accent-soft = 14% accent over --bg
+    // :root[data-theme="dark"]: --accent = base + 40% white; --accent-hover = accent + 16% white; --accent-soft = 14% accent over --bg;
+    // --att-flash-bg (the jump highlight of an Attachments block) = 24% accent over --bg
     const accent = blend(accentBase, WHITE, 0.4);
-    return { "--accent": accent, "--accent-hover": blend(accent, WHITE, 0.16), "--accent-soft": blend(bg, accent, 0.14) };
+    return { "--accent": accent, "--accent-hover": blend(accent, WHITE, 0.16), "--accent-soft": blend(bg, accent, 0.14), "--att-flash-bg": blend(bg, accent, 0.24) };
   }
-  // :root: --accent-hover = accent + 16% black; --accent-soft = 12% accent over --bg; --top-ring = base + 22% black. (--top has a color-mix() gradient only as the fallback of var(--top-lt), which applyPrefs always sets: not needed)
+  // :root: --accent-hover = accent + 16% black; --accent-soft = 12% accent over --bg; --att-flash-bg = 10% accent over --bg; --top-ring = base + 22% black. (--top has a color-mix() gradient only as the fallback of var(--top-lt), which applyPrefs always sets: not needed)
   const ring = blend(accentBase, BLACK, 0.22);
   return {
     "--accent-hover": blend(accentBase, BLACK, 0.16),
     "--accent-soft": blend(bg, accentBase, 0.12),
+    "--att-flash-bg": blend(bg, accentBase, 0.1),
     "--top-ring": ring,
   };
 }
@@ -63,7 +65,7 @@ export function applyColorFallback(): void {
   const attr = root.getAttribute("data-theme");
   const dark = attr === "dark" || (attr !== "light" && typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches);
   // the tokens of the other theme must not stay on the root (a theme switch)
-  for (const name of ["--accent", "--accent-hover", "--accent-soft", "--top-ring"]) root.style.removeProperty(name);
+  for (const name of ["--accent", "--accent-hover", "--accent-soft", "--att-flash-bg", "--top-ring"]) root.style.removeProperty(name);
   for (const [k, v] of Object.entries(themeTokens(base, dark))) root.style.setProperty(k, v);
   for (const el of Array.from(document.querySelectorAll<HTMLElement>(".ap-preview"))) {
     const pdark = el.getAttribute("data-theme") === "dark";
