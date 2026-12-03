@@ -48,6 +48,7 @@ import { aiReady, clearAiProblem, leaveAiContext, openAiSettings, showAiNotSetUp
 import { classifyAiError } from "../aiProblem";
 import { fmtFull, fmtSize, plainToHtml, sanitizeHtml, snoozePresets, subjectText } from "../util";
 import { AttachmentStrip, Lightbox, LbItem } from "./Attachments";
+import { AttConvButton, AttMarker, attCount, useAttGo } from "./AttNav";
 import { InviteCard } from "./InviteCard";
 import { osNow } from "../platform";
 import { confNoteKey } from "../confNote";
@@ -1330,7 +1331,7 @@ function AutoPicturesInfo({ m }: { m: MessageFull }) {
   );
 }
 
-export function MessageCard({ m, open, onToggle }: { m: MessageFull; open: boolean; onToggle: () => void }) {
+export function MessageCard({ m, open, onToggle, onGoAtt }: { m: MessageFull; open: boolean; onToggle: () => void; onGoAtt?: (id: string) => void }) {
   const t = useT();
   const { showToast, setDialog, prefs } = useStore();
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -1422,6 +1423,7 @@ export function MessageCard({ m, open, onToggle }: { m: MessageFull; open: boole
   const fwBusy = useAnswerBusy(answerKey("forward", m.id));
   const printing = usePrinting((s) => s.on);
   const ring = <span className="spin" aria-hidden />;
+  const attN = attCount(m);
   return (
     <div className={`rp-msg ${open ? "open" : ""}`}>
       <div className="rp-msg-head" onClick={(e) => { if (!headClickIsSelection(e)) onToggle(); }}>
@@ -1468,6 +1470,7 @@ export function MessageCard({ m, open, onToggle }: { m: MessageFull; open: boole
             </Dropdown>
           </div>
         )}
+        {onGoAtt && attN > 0 && <AttMarker n={attN} onGo={() => onGoAtt(m.id)} />}
         <div className="muted small rp-date">{fmtFull(m.date)}</div>
       </div>
       {open && (
@@ -1592,6 +1595,7 @@ export function ReadingPane() {
   }, [selected]);
 
   useKeepReadingPosition();
+  const goAtt = useAttGo(messages, setOpenIds);
   // (W13.6) "Opening message…" over the body area from the selection until the frame of the open message is visible
   const openError = useStore((s) => s.openError);
   const opening = useOpeningPending(selected && summ ? selected : null, messages, hasFrame) && openError !== selected;
@@ -1718,6 +1722,7 @@ export function ReadingPane() {
           {readerAllowed(folder, summ.folder) && (
             <button className="icon-btn" title={t("reading.popout.openTip")} aria-label={t("reading.popout.open")} onClick={() => void openReader(summ, folder)}><ExternalLink size={16} /></button>
           )}
+          <AttConvButton messages={messages} go={goAtt} />
           {messages.length > 1 && (
             <button
               className="icon-btn"
@@ -1760,6 +1765,7 @@ export function ReadingPane() {
             key={m.id}
             m={m}
             open={openIds.has(m.id)}
+            onGoAtt={goAtt}
             onToggle={() =>
               setOpenIds((s) => {
                 const n = new Set(s);

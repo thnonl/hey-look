@@ -1180,7 +1180,10 @@ export function installMock() {
     // dev check of the quote block (a reply / forward of any original): `__mockAddThread("q1", "Subject", { html, text, fromName, fromEmail, attachments })` adds a conversation with that one message to the first Inbox
     (window as unknown as { __mockAddThread: unknown }).__mockAddThread = (id: string, subject: string, over: Record<string, unknown> = {}) => {
       threads.unshift(t(id, subject, [String(over.fromName ?? "Sender")], "", 0.1 * H, (over.row as Record<string, unknown> | undefined) ?? {})); // (`over.row`: more of the list row, e.g. { bulk: true, accountId: "a2", unread: 1 })
-      mockThreadMsgs[id] = [secMsg(`m-${id}`, subject, String(over.fromName ?? "Sender"), String(over.fromEmail ?? "sender@example.org"), over, (over.html as string | null | undefined) ?? null)];
+      // `over.more`: further messages of the conversation (each an override object like `over`), newest last, one hour apart
+      const { more, ...first } = over as { more?: Record<string, unknown>[] } & Record<string, unknown>;
+      const all = [first, ...(more ?? [])];
+      mockThreadMsgs[id] = all.map((o, i) => secMsg(i === 0 ? `m-${id}` : `m-${id}-${i}`, subject, String(o.fromName ?? "Sender"), String(o.fromEmail ?? "sender@example.org"), { ...(all.length > 1 ? { date: now - (all.length - i + 1) * H } : {}), ...o }, (o.html as string | null | undefined) ?? null));
     };
     if (hashHas("backfill")) {
       // the background download: 50 more Inbox messages of the first mailbox every 450 ms, up to 1000 (or what the server has)

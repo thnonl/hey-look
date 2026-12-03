@@ -22,6 +22,7 @@ import { printOpenMessage } from "../printNative";
 import { LazyShowOriginal } from "../lazyViews";
 import { needsCard, PassphraseHost } from "../components/Pgp";
 import { Dropdown } from "../components/ui";
+import { AttConvButton, useAttGo } from "../components/AttNav";
 import { t as tNow } from "../i18n";
 import { useLang, useT } from "../i18n/react";
 import { accountsOf, canMoveToJunk } from "../junk";
@@ -254,6 +255,7 @@ function Reader({ info }: { info: ReaderInit }) {
     (next: Set<string> | ((s: Set<string>) => Set<string>)) => setOpenState((prev) => ({ key: openKey, ids: typeof next === "function" ? next(prev.key === openKey ? prev.ids : new Set(lastId ? [lastId] : [])) : next })),
     [openKey, lastId],
   );
+  const goAtt = useAttGo(messages, setOpenIds);
   useEffect(() => {
     setSummary(null);
     setSummaryCut(false);
@@ -554,6 +556,7 @@ function Reader({ info }: { info: ReaderInit }) {
             onDragStart={(e) => (gone || locked || !mayDragRow(info.view, info.folder) ? e.preventDefault() : startMailDrag(e, [{ threadId: info.threadId, accountId: info.accountId, folder: info.folder }], info.view))}
             onDragEnd={endDrag}
           >{title}</h1>
+          <AttConvButton messages={messages} go={goAtt} />
           {messages.length > 1 && (
             <button
               className="icon-btn"
@@ -582,6 +585,7 @@ function Reader({ info }: { info: ReaderInit }) {
               key={m.id}
               m={m}
               open={openIds.has(m.id)}
+              onGoAtt={goAtt}
               onToggle={() =>
                 setOpenIds((s) => {
                   const n = new Set(s);
