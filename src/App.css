@@ -20,7 +20,7 @@
   --accent-text: var(--accent-text-lt, var(--accent)); /* accent as text/link colour: adjusted to >= 4.5:1 (see prefs.ts) */
   --accent-fg: var(--accent-fg-lt, #ffffff);
   --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--bg));
-  --att-flash-bg: var(--accent-soft); --att-flash-ring: var(--accent-soft); --att-flash-w: 4px; /* the jump highlight of an Attachments block (attNav.ts): calm in light, a solid accent ring in dark */
+  --att-flash-bg: color-mix(in srgb, var(--accent) 10%, var(--bg)); --att-flash-ring: var(--accent); --att-flash-w: 3px; /* the jump highlight of an Attachments block (attNav.ts): a solid accent ring (>= 3:1 on the pane) and a light accent fill, in both themes */
   --top: var(--top-lt, linear-gradient(135deg, color-mix(in srgb, var(--accent-base), black 22%) 0%, var(--accent-base) 100%));
   --top-fg: var(--top-fg-lt, #ffffff);
   --top-ring: color-mix(in srgb, var(--accent-base), black 22%); /* the dot on the update button cuts out of the bar in the bar's colour */

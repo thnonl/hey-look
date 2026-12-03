@@ -96,7 +96,7 @@ try {
     })()`);
     console.log(`contrast ${theme} (data-theme ${await evaluate(`document.documentElement.dataset.theme + '|' + matchMedia('(prefers-color-scheme: dark)').matches`)}): ring/pane ${cr.ring}:1, fill/pane ${cr.fill}:1, text/fill ${cr.text}:1, shadow ${cr.width}`);
     ok(cr.text >= 4.5, `text on the highlight ${cr.text}:1`);
-    if (theme === 'dark') ok(cr.ring >= 3, `the ring against the dark pane ${cr.ring}:1 (need >= 3)`);
+    ok(cr.ring >= 3, `the ring against the ${theme} pane ${cr.ring}:1 (need >= 3)`);
     await sleep(1500);
     ok(await evaluate(`!document.querySelector('[data-att-for]').classList.contains('att-flash')`), 'the highlight ended after about 1.6 s');
 

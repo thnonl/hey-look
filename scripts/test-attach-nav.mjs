@@ -80,9 +80,9 @@ check('no backend call, no per-message effect', () => {
   const src = read('src/attNav.ts') + read('src/components/AttNav.tsx');
   assert.ok(!/\bapi\.|invoke\(|fetch\(/.test(src), 'the module calls the backend');
 });
-check('the highlight is tokens only, box-shadow only, a solid accent ring in both dark blocks', () => {
+check('the highlight is tokens only, box-shadow only, a solid accent ring in light and both dark blocks', () => {
   const css = read('src/App.css');
-  assert.equal(css.match(/--att-flash-ring: var\(--accent\);/g)?.length, 2); // (the media-query dark block and :root[data-theme=dark])
+  assert.equal(css.match(/--att-flash-ring: var\(--accent\);/g)?.length, 3); // (light, the media-query dark block and :root[data-theme=dark])
   assert.match(css, /\.att-strip\.att-flash \{[^}]*background: var\(--att-flash-bg\)[^}]*box-shadow: 0 0 0 var\(--att-flash-w\) var\(--att-flash-ring\)/);
 });
 
