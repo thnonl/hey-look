@@ -4,12 +4,12 @@
 
 ### Added
 
-- Find attachments in a long conversation: every message that has files now shows a paperclip with the number of files. Click it to jump straight to the files, and the top of the conversation lists all of its attachments in one place
-- The main window now opens where you left it, on the same screen and in the same place and size
+- Attachments in a long conversation: each message with files now shows a paperclip with the number of files. Click it to open that message and go straight to its files. A button at the top of the conversation lists the messages that have files and takes you to each one
+- The main window now opens where you left it: on the same screen, in the same place and at the same size, and maximized if it was
 
 ### Changed
 
-- Updated some of the parts Hey Look! is built on, to keep your mail safe
+- Security updates for some of the parts Hey Look! is built on
 
 ## 1.0.20 — 2026-11-19
 

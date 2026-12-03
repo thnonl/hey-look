@@ -242,9 +242,9 @@
          workflow checks against the tag). -->
     <release version="1.0.21" date="2026-12-03">
       <description>
-        <p>Find attachments in a long conversation: every message that has files now shows a paperclip with the number of files. Click it to jump straight to the files, and the top of the conversation lists all of its attachments in one place.</p>
-        <p>The main window now opens where you left it, on the same screen and in the same place and size.</p>
-        <p>Updated some of the parts Hey Look! is built on, to keep your mail safe.</p>
+        <p>Attachments in a long conversation: each message with files now shows a paperclip with the number of files. Click it to open that message and go straight to its files. A button at the top of the conversation lists the messages that have files and takes you to each one.</p>
+        <p>The main window now opens where you left it: on the same screen, in the same place and at the same size, and maximized if it was.</p>
+        <p>Security updates for some of the parts Hey Look! is built on.</p>
       </description>
       <url>https://github.com/thnonl/hey-look/releases/tag/v1.0.21</url>
     </release>
