@@ -160,6 +160,7 @@ async function scenario(entry, win, problem, lang, size) {
   await trigger();
   if (!(await waitToast())) { check(ctx, false, 'no toast'); return; }
   await trigger().catch(() => {}); // (a second use while the toast is up replaces it in place: still one)
+  await waitToast(); // (a network problem is tried a second time by itself after 1.5 s, translateJobs RETRY_DELAY_MS: the toast of the new use comes after about 2.2 s, not at once)
   await sleep(P.again || problem === 'notset' ? 700 : 900);
   let info = await toastInfo();
   const english = lang === 'en';
