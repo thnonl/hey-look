@@ -183,6 +183,16 @@ pub fn qa_forced_smtp_failure() -> Option<(&'static str, &'static str)> {
     None
 }
 
+/// QA kits only (cargo feature `qa-secrets`; always false in any other build): `HEYLOOK_QA_PLACE=second` puts the main window on the second monitor at its first show
+/// (when no place is remembered yet) and never takes the foreground from the program the tester is using: the window is made and shown without activation (mainplace.rs).
+/// Lives here because this file is the one place that knows about the QA feature (scripts/test-qa-secrets-off.mjs).
+pub fn qa_place_second() -> bool {
+    #[cfg(feature = "qa-secrets")]
+    return std::env::var("HEYLOOK_QA_PLACE").is_ok_and(|v| v.trim().eq_ignore_ascii_case("second"));
+    #[cfg(not(feature = "qa-secrets"))]
+    false
+}
+
 /// The credential store entry `user` of this process. The one function in the app that builds a credential.
 pub fn entry(user: &str) -> keyring::Result<Cred> {
     entry_in(keyring_service(), user)
@@ -364,6 +374,20 @@ mod tests {
                 assert!(!bare, "{path}: use identity::entry");
             }
         }
+    }
+
+    /// The QA wish for the second monitor exists only with the QA feature: without it the function is a plain `false` (and no other file names the feature, scripts/test-qa-secrets-off.mjs).
+    #[test]
+    fn source_guard_qa_place_second_is_off_without_the_feature() {
+        let code = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/identity.rs")).unwrap().replace("
+", "
+");
+        let f = &code[code.find("pub fn qa_place_second").unwrap()..];
+        let f = &f[..f.find("
+}
+").unwrap()];
+        assert!(f.contains("#[cfg(feature = \"qa-secrets\")]") && f.contains("#[cfg(not(feature = \"qa-secrets\"))]
+    false"), "{f}");
     }
 
     /// 1.0.12: the one Keychain item exists on macOS only (and not in a QA-secrets kit); Windows, Linux, the Store version and the QA file store keep what they had.

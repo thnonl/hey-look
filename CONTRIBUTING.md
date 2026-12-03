@@ -139,6 +139,10 @@ A QA build made with the cargo feature `qa-secrets` keeps the passwords, OAuth t
 - macOS: `npx tauri build --debug --no-bundle --features qa-secrets --config <identifier override>`
 - Linux: `npx tauri build --debug --no-bundle --features qa-secrets --config <identifier override>`
 
+**Where the main window opens (all builds, and one QA switch).** The main window remembers its monitor, position, size and whether it was maximized (the setting `window.main`, written a moment after each move or resize, when the window is hidden to the tray and at exit) and comes back there at the next start. If the monitor it was on is gone, or too little of the window would be on a connected monitor, it opens in the default place on the main monitor. On Linux with Wayland the system does not let an app place its window, so only the size and the maximized state are remembered.
+
+A QA kit (a build with `qa-secrets`) also reads the environment variable `HEYLOOK_QA_PLACE`. With `HEYLOOK_QA_PLACE=second`: when no usable place is remembered yet, the first show puts the main window on the second monitor (the one that does not hold the desktop origin 0,0); with one monitor it stays on the main one. After that first show the normal remembering takes over, so the next launches open on the second monitor by themselves. Under this variable the app also never takes the foreground: the main window is made and shown without activation (no focus, also for a second start, a tray click or the like), so whatever the tester is using on the other monitor keeps its keyboard. startup.log has the lines `[window] ...` that say what was done. The variable is ignored in every other build.
+
 ### Translations
 
 The UI is in English, Vietnamese, French, Simplified Chinese, Spanish, Japanese, German and Russian (Settings > General > Language, also the globe button in the top bar and the first-run Welcome screen; the default is English, for every user, and the language of the computer is never used).

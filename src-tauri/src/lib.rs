@@ -81,6 +81,7 @@ mod outgoing;
 mod openpgp;
 mod pgpmail;
 mod pgpstore;
+mod mainplace;
 mod popout;
 mod quitwait;
 mod rawcache;
@@ -6944,6 +6945,13 @@ pub fn run() {
         }
         startup::line("devtools", "this QA build makes its windows without the web view inspector (no Inspect Element; HEYLOOK_DEVTOOLS=1 keeps it)");
     }
+    // a QA kit that must not take the foreground (HEYLOOK_QA_PLACE=second, identity.rs): the window is made without the focus, and shown without activation (mainplace.rs)
+    if identity::qa_place_second() {
+        for w in context.config_mut().app.windows.iter_mut() {
+            w.focus = false;
+        }
+        startup::line("window", "QA place: the main window is made and shown without the focus (HEYLOOK_QA_PLACE=second)");
+    }
     // a start that fails ends in a message the person can read, not in a silent exit (see startfail.rs)
     startfail::install_panic_hook();
     let package_name = context.package_info().name.clone();
@@ -7171,7 +7179,11 @@ pub fn run() {
             if let tauri::WindowEvent::Focused(true) = event {
                 shell::mac_notify_focus();
             }
+            // the window's place, size and maximized flag are remembered (mainplace.rs)
+            mainplace::on_event(window, event);
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                // what the window is now is written down before it is hidden to the tray (or the quit starts)
+                mainplace::flush(window.app_handle());
                 let db = window.app_handle().state::<AppState>().db.clone();
                 startup::stage(Some(window.app_handle()), &format!("window close requested (hides to the tray: {})", shell::close_to_tray(&db)));
                 if shell::close_to_tray(&db) {
@@ -7440,6 +7452,7 @@ pub fn run() {
                 startup::stage(Some(app), "exit: the event loop ended, closing the push sessions and committing the queued actions");
                 idle::shutdown();
                 flush_pending(app);
+                mainplace::flush(app);
                 update::install_on_exit(app);
                 startup::stage(Some(app), "exit: done, the process ends");
             }

@@ -56,9 +56,15 @@ pub fn show_main(app: &AppHandle) {
         let was_minimized = w.is_minimized().unwrap_or(false);
         // a window that a tray start made off-screen goes to the screen first (ghost.rs)
         crate::ghost::unpark(app);
-        let _ = w.unminimize();
-        let _ = w.show();
-        let _ = w.set_focus();
+        // the first show of the run: the remembered place (or a QA kit's second monitor) is applied before the window is on screen (mainplace.rs)
+        crate::mainplace::before_show(app, &w);
+        // a QA kit that must not take the foreground shows the window itself, without activating it (mainplace.rs; always false in any other build)
+        let quiet = crate::mainplace::quiet_show(&w);
+        if !quiet {
+            let _ = w.unminimize();
+            let _ = w.show();
+            let _ = w.set_focus();
+        }
         // a window that was hidden or minimized (first show, a tray click after a --minimized start, a second start, a notification) is looked at: is
         // the web view still running, and does the window show the page (D-057: a white window after a show from the tray)? So is a window that is already
         // on screen while no look has found it painted yet (1.0.8, the white window after an update relaunch: the owner's tray click cured it, and the click is
