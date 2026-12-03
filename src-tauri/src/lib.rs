@@ -6932,6 +6932,8 @@ pub fn run() {
     // (how a PDF attachment is previewed on this system is decided, and logged, once: pdfmode.rs; the content security policy is never changed for it)
     pdfmode::view();
     identity::init(&context.config().identifier);
+    // a QA kit on the shipped identifier would be handed to the owner's running app by the single-instance plugin below: it does not start (identity.rs)
+    identity::refuse_shipped_identifier_in_qa(&context.config().identifier);
     // the Microsoft Store package keeps its data in its own folders: the data folder is LocalState and the web view's folder LocalCache (every window, the
     // main one, the gated one and the pop-outs, takes it from here; see pkg.rs). Unpackaged copies are not touched.
     if let Some(d) = pkg::dirs() {
