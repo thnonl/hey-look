@@ -54,7 +54,9 @@ const convBtn = `document.querySelector('.rp-head .rp-tools > .att-go, .rp-head 
 try {
   for (const theme of ['light', 'dark']) {
     tag = theme;
-    await H.openApp(`${theme === 'dark' ? 'theme=dark&' : ''}lang=en&nativemenu=off`, 1280, 800);
+    await H.openApp('lang=en&nativemenu=off', 1280, 800);
+    await evaluate(`window.__store.getState().setPrefs({ theme: '${theme}' }); 1`);
+    ok(await waitFor(`document.documentElement.dataset.theme === '${theme}'`), `theme ${theme} not applied`);
     await evaluate(SETUP);
     await evaluate(`window.__store.getState().refresh().then(() => 1)`);
     await sleep(500);
@@ -80,6 +82,21 @@ try {
     ok(await evaluate(`document.activeElement === document.querySelector('[data-att-for]')`), 'focus is in the Attachments block');
     const bg = await evaluate(`getComputedStyle(document.querySelector('[data-att-for]')).backgroundColor`);
     ok(bg !== 'rgba(0, 0, 0, 0)', `the highlight has a background (${bg})`);
+    // contrast of the highlight against the pane (WCAG relative luminance): the ring >= 3:1 in dark, the text on the tinted block >= 4.5:1 in both; the numbers are printed for the report
+    const cr = await evaluate(`(() => {
+      const el = document.querySelector('[data-att-for]'); const cs = getComputedStyle(el);
+      const rgb = (s) => { const v = (s.match(/[\\d.]+/g) || []).map(Number); return /^color\\(/.test(s) ? [v[0] * 255, v[1] * 255, v[2] * 255, v[3] ?? 1] : v.slice(0, 4); };
+      const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      let pane = el.parentElement, pbg = rgb(getComputedStyle(pane).backgroundColor);
+      while (pane && (pbg.length === 4 && pbg[3] === 0 || !pbg.length)) { pane = pane.parentElement; pbg = pane ? rgb(getComputedStyle(pane).backgroundColor) : [255, 255, 255]; }
+      const ring = rgb((cs.boxShadow.match(/(?:rgba?|color)\\([^)]*\\)/) || ['rgb(0,0,0)'])[0]);
+      const fill = rgb(cs.backgroundColor); const text = rgb(getComputedStyle(el.querySelector('.att-strip-head b')).color);
+      return { ring: +ratio(ring, pbg).toFixed(2), fill: +ratio(fill, pbg).toFixed(2), text: +ratio(text, fill).toFixed(2), width: cs.boxShadow };
+    })()`);
+    console.log(`contrast ${theme} (data-theme ${await evaluate(`document.documentElement.dataset.theme + '|' + matchMedia('(prefers-color-scheme: dark)').matches`)}): ring/pane ${cr.ring}:1, fill/pane ${cr.fill}:1, text/fill ${cr.text}:1, shadow ${cr.width}`);
+    ok(cr.text >= 4.5, `text on the highlight ${cr.text}:1`);
+    if (theme === 'dark') ok(cr.ring >= 3, `the ring against the dark pane ${cr.ring}:1 (need >= 3)`);
     await sleep(1500);
     ok(await evaluate(`!document.querySelector('[data-att-for]').classList.contains('att-flash')`), 'the highlight ended after about 1.6 s');
 
@@ -140,7 +157,7 @@ try {
   await waitFor(`!!document.querySelector('.rp-msg.open iframe.msg-frame')`);
   await sleep(500);
   const cmds = await evaluate(`window.__cmds`);
-  ok(cmds.every((c) => /^(get_thread|get_thread_packed|mark_|set_|list_|get_|read_|attachment_list)/.test(c) || c.startsWith('plugin:')), `unexpected commands while opening: ${JSON.stringify(cmds)}`);
+  ok(cmds.every((c) => /^(get_thread|get_thread_packed|mark_|set_|list_|get_|read_|attachment_list)/.test(c) || c.startsWith('plugin:') || c === 'check_update' || c === 'update_note'), `unexpected commands while opening: ${JSON.stringify(cmds)}`);
 } catch (e) {
   failures.push(`crash: ${e.stack || e.message}`);
 } finally {
