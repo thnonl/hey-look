@@ -426,7 +426,7 @@ export function AttachmentStrip({ m }: { m: MessageFull }) {
   return (
     <>
       {cards.length > 0 && (
-        <div className="att-strip" role="region" aria-label={t("reading.strip.label")}>
+        <div className="att-strip" role="region" aria-label={t("reading.strip.label")} data-att-for={m.id} tabIndex={-1}>
           <div className="att-strip-head">
             <Paperclip size={14} aria-hidden />
             {saveAll ? (

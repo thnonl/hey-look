@@ -631,6 +631,7 @@ body.reordering, body.reordering * { cursor: grabbing !important; user-select: n
 /* a wide mail makes its row wider than the pane; the header, actions, notices and reply row stay pane-wide and stuck to the left edge */
 .rp-msg > .rp-msg-head, .rp-msg-body > :not(.msg-frame) { position: sticky; left: 24px; width: min(100%, var(--rp-cw, 100%)); box-sizing: border-box; }
 .rp-date { flex: none; }
+.att-go { flex: none; display: inline-flex; align-items: center; gap: 3px; min-height: 28px; min-width: 28px; justify-content: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rp-msg-body { padding: 0 0 16px 52px; }
 @media (max-width: 1100px) { .rp-msg-body { padding-left: 0; } }
 .rp-reply-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -1261,7 +1262,10 @@ body:has(.popover.pinned:not(.alt-pop), .suggest.pinned, .dd-fixed) .img-tools-a
 .hl-ph b { color: var(--fg); }
 
 /* ============================== 4. ATTACHMENTS ============================== */
-.att-strip { margin-top: 12px; }
+.att-strip { margin-top: 12px; transition: box-shadow .4s var(--ease), background-color .4s var(--ease); }
+.att-strip:focus { outline: none; }
+/* the jump from a message head or from the conversation list (attNav.ts): static highlight for 1.6 s, box-shadow only so nothing moves */
+.att-strip.att-flash { background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); border-radius: var(--r-md); }
 .att-strip-head { display: flex; align-items: center; gap: 8px; font-size: .86em; color: var(--muted); margin-bottom: 6px; }
 .att-strip-head b { color: var(--fg); font-weight: 500; }
 .att-strip-head .grow { flex: 1; }
