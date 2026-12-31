@@ -30,3 +30,4 @@ dist-ssr
 *.snap
 # Website build output
 _site/
+.codegraph/

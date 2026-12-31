@@ -562,6 +562,8 @@ export default defineLocale<typeof ns.en>({
   "settings.keys.calendarKeys": "Calendario: nuevo evento, hoy, anterior / siguiente, Mes / Semana / Agenda",
   "settings.keys.editEvent": "Calendario: editar el evento (o hacer doble clic en él)",
   "settings.keys.selectAll": "Seleccionar todo",
+  "settings.keys.selectRange": "Seleccionar todos los mensajes desde uno hasta otro",
+  "settings.keys.selectOne": "Añadir un mensaje a la selección o quitarlo",
   "settings.keys.commandBar": "Barra de comandos",
   "settings.keys.commandBarAnywhere": "Barra de comandos (también al escribir)",
   "settings.keys.sideMenu": "Contraer / expandir el menú lateral",

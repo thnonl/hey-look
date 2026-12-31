@@ -108,6 +108,7 @@ static | node --experimental-strip-types scripts/test-change-case.mjs
 static | node --experimental-strip-types scripts/test-find-replace.mjs
 static | node --experimental-strip-types scripts/test-signature-picture.mjs
 static | node --experimental-strip-types scripts/test-row-menu.mjs
+static | node --experimental-strip-types scripts/test-row-select.mjs
 static | node --experimental-strip-types scripts/test-rule-suggest.mjs
 static | node --experimental-strip-types scripts/test-account-order.mjs
 static | node --experimental-strip-types scripts/test-picture-progress.mjs
@@ -286,6 +287,7 @@ static | node --experimental-strip-types scripts/test-emoji-search.mjs
 ui-c | node scripts/test-notice-baseline.mjs --quick --require-browser
 # a right-click on every kind of target (D-036, 1.0.7): the engine's own menu is off everywhere but in fields that take text - message body in the frame (and in the reader window), list row, folder label, ribbon, header, Settings, backdrop: defaultPrevented, ONE app menu at the click point plus the frame offset; search box, Subject, To, compose body: not prevented; PDF host: not prevented; the QA bridge probe (scripts/lib/context-menu-probe.mjs) gives the same verdicts; light and dark
 ui-d | node scripts/test-context-targets.mjs --require-browser
+ui-d | node scripts/test-row-select-ui.mjs --require-browser
 # "Count Other (bulk) mail" is on by default in every layer (the page, folder_infos, unread_count) and an existing install gets it once through `prefsRev` (the same cases as the Rust test); the switch saves first and refreshes after; the Appearance preview's Inbox number follows it (W13.11)
 static | node --experimental-strip-types scripts/test-prefs-defaults.mjs
 # the unread numbers of the Focused / Other tabs (W13.12): one mailbox, all mailboxes, 99+, no number at 0, the accessible name and tooltip with the exact number, the optimistic change by kind, the backend fields and the texts of the 8 languages

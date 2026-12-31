@@ -562,6 +562,8 @@ export default defineLocale<typeof ns.en>({
   "settings.keys.calendarKeys": "Календарь: новое событие, сегодня, назад / вперёд, Месяц / Неделя / Расписание",
   "settings.keys.editEvent": "Календарь: изменить событие (или дважды щёлкнуть по нему)",
   "settings.keys.selectAll": "Выбрать все",
+  "settings.keys.selectRange": "Выбрать все письма от одного до другого",
+  "settings.keys.selectOne": "Добавить письмо к выбранным или убрать его",
   "settings.keys.commandBar": "Палитра команд",
   "settings.keys.commandBarAnywhere": "Палитра команд (и при написании)",
   "settings.keys.sideMenu": "Свернуть / развернуть боковое меню",

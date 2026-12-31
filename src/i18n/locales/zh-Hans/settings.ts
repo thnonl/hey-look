@@ -562,6 +562,8 @@ export default defineLocale<typeof ns.en>({
   "settings.keys.calendarKeys": "日历：新建事件、今天、上一个 / 下一个、月 / 周 / 日程",
   "settings.keys.editEvent": "日历：编辑事件（或双击事件）",
   "settings.keys.selectAll": "全选",
+  "settings.keys.selectRange": "选择从一封到另一封的所有邮件",
+  "settings.keys.selectOne": "将一封邮件加入所选内容，或从中移除",
   "settings.keys.commandBar": "命令栏",
   "settings.keys.commandBarAnywhere": "命令栏（写邮件时也可用）",
   "settings.keys.sideMenu": "折叠 / 展开侧边菜单",

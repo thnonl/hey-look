@@ -561,6 +561,8 @@ export default define({
     "settings.keys.calendarKeys": "Calendar: new event, today, previous / next, Month / Week / Agenda",
     "settings.keys.editEvent": "Calendar: edit the event (or double-click it)",
     "settings.keys.selectAll": "Select all",
+    "settings.keys.selectRange": "Select all messages from one to another",
+    "settings.keys.selectOne": "Add a message to the selection, or remove it",
     "settings.keys.commandBar": "Command bar",
     "settings.keys.commandBarAnywhere": "Command bar (also while writing)",
     "settings.keys.sideMenu": "Collapse / expand the side menu",

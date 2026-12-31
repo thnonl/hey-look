@@ -855,7 +855,7 @@ assert.equal(draftKey("t9"), "draft:t9");
     assert.ok(at("if (inlineHasDraft(threadId)) return focusInlineEditor();") < at("if (await focusDraftWindow(key))") && at("focusDraftWindow(key)") < at("api.getThread("), "the pane is asked first, before a window and before the draft is read");
     assert.ok(compose.includes("noteInlineDraft(tid);"), "a save makes its new conversation the pane's too (an autosave replaces the draft)");
     assert.ok(draftOpen.includes("return !composeSeam() && !!st.compose && !!inlineDraft && inlineDraft.composeKey === st.composeKey && inlineDraft.tids.has(threadId);"), "a window has no pane");
-    assert.ok(list.includes("if (!inlineHasDraft(t.threadId) && !wantsWindow({ shift }) && !(await useStore.getState().leaveCompose())) return;"), "a click on the row of the draft in the pane does not leave the pane first");
+    assert.ok(list.includes("if (!inlineHasDraft(t.threadId) && !wantsWindow({ shift: false }) && !(await useStore.getState().leaveCompose())) return;"), "a click on the row of the draft in the pane does not leave the pane first");
     // every other way to a draft ends in openDraftThread (the toast's Edit, the crash restore, the hub's Edit; Shift+Enter and the menu go through openDraftInWindow)
     assert.ok(read("src/composeRecovery.ts").includes("openDraftThread(threadId, true, o)") && read("src/popout/composeHub.ts").includes("openDraftThread(p.threadId, true)") && compose.includes("void openDraftThread(tid, true)"));
     assert.ok(draftOpen.includes("return openDraftThread(threadId, false, { window: true });"), "openDraftInWindow asks the same check");

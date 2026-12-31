@@ -562,6 +562,8 @@ export default defineLocale<typeof ns.en>({
   "settings.keys.calendarKeys": "カレンダー：新しい予定、今日、前へ / 次へ、月 / 週 / スケジュール",
   "settings.keys.editEvent": "カレンダー：予定を編集（ダブルクリックでも可）",
   "settings.keys.selectAll": "すべて選択",
+  "settings.keys.selectRange": "あるメッセージから別のメッセージまでをまとめて選択",
+  "settings.keys.selectOne": "メッセージを選択に追加、または選択から外す",
   "settings.keys.commandBar": "コマンドバー",
   "settings.keys.commandBarAnywhere": "コマンドバー（作成中も）",
   "settings.keys.sideMenu": "サイドメニューの折りたたみ / 展開",

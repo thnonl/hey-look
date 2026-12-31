@@ -1,6 +1,6 @@
 import { Archive, BadgeCheck, Calendar, CalendarCheck, CalendarX, Check, CheckCheck, ChevronDown, Clock, ExternalLink, Flag, FolderOpen, ListFilter, Lock, Mail, MailOpen, Paperclip, Pin, SearchX, ShieldAlert, Trash2 } from "lucide-react";
 import { copyToClipboard, openExternal } from "../open";
-import { ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fmtNumber } from "../i18n/format";
 import { useLang, useT } from "../i18n/react";
 import { tx } from "../i18n/rich";
@@ -8,13 +8,14 @@ import { t } from "../i18n";
 import { accountLabel } from "../accountLabel";
 import { FolderInfo, ThreadSummary } from "../api";
 import { gmailSearchUrl, webmailQuery, webmailTargets, WebmailTarget } from "../webmail";
+import { osNow } from "../platform";
 import { accountColor, folderLabelIn, Prefs } from "../prefs";
 import { mayPageByItself } from "../pagingPass";
+import { anchorFor, selectHow, selectRows, type SelectHow } from "../rowSelect";
 import { canPageBack, exhaustedKey, friendlyError, useStore } from "../store";
 import { dateGroup, fmtDate, snoozePresets, subjectText } from "../util";
 import { inlineHasDraft, openDraftInWindow, openDraftThread } from "../draftOpen";
 import { wantsWindow } from "../popout/composeOpen";
-import { shiftNow } from "../popout/modifier";
 import { openReader } from "../popout/openReader";
 import { rowWindowTarget } from "../popout/readerLogic";
 import { dragIds, mayDragRow } from "../dragDrop";
@@ -60,6 +61,8 @@ export interface ThreadRowProps {
   /** double-click, or Shift+Enter: the conversation in a window of its own (not on the select circle or the hover buttons) */
   onOpenWindow?: () => void;
   onToggle?: () => void;
+  /** Shift / Ctrl (Cmd) + click: several conversations are selected and nothing opens (rowSelect.ts); without it such a click is a plain one */
+  onSelect?: (how: SelectHow) => void;
   /** position among the conversations of a list that is only partly in the DOM (1-based) and how many there are */
   posInSet?: number;
   setSize?: number;
@@ -77,7 +80,7 @@ export interface ThreadRowProps {
 /** One conversation in the list. Pure: the real list and the Appearance preview both render it. */
 const NO_FOLDERS: FolderInfo[] = [];
 
-export function ThreadRow({ t, selected, checked, prefs, showFolder, accountColor, accountLabel, hover, onOpen, onOpenWindow, onToggle, posInSet, setSize, inPreview, opening, reservePreview, onDragStart, onDragEnd }: ThreadRowProps) {
+export function ThreadRow({ t, selected, checked, prefs, showFolder, accountColor, accountLabel, hover, onOpen, onOpenWindow, onToggle, onSelect, posInSet, setSize, inPreview, opening, reservePreview, onDragStart, onDragEnd }: ThreadRowProps) {
   const tr = useT();
   const folders = useStore((s) => (showFolder ? s.folders : NO_FOLDERS)); // (the folder list names a folder of a search result)
   const who = t.participants.join(", ");
@@ -97,8 +100,13 @@ export function ThreadRow({ t, selected, checked, prefs, showFolder, accountColo
       draggable={onDragStart && !inPreview ? true : undefined}
       onDragStart={inPreview ? undefined : onDragStart}
       onDragEnd={inPreview ? undefined : onDragEnd}
-      onClick={inPreview ? undefined : onOpen}
+      onClick={inPreview ? undefined : (e) => {
+        const how = onSelect ? selectHow(e, osNow()) : null;
+        if (how) onSelect?.(how);
+        else onOpen?.();
+      }}
       onDoubleClick={(e) => {
+        if (onSelect && selectHow(e, osNow())) return; // (two quick selecting clicks are not a double-click)
         if (!inPreview && onOpenWindow && !(e.target as Element).closest(".ml-lead, .hover-actions")) onOpenWindow();
       }}
       onKeyDown={(e) => {
@@ -116,7 +124,8 @@ export function ThreadRow({ t, selected, checked, prefs, showFolder, accountColo
         className="ml-lead"
         onClick={(e) => {
           e.stopPropagation();
-          onToggle?.();
+          if (e.shiftKey && onSelect) onSelect("add-range"); // (the circles collect: Shift adds the rows in between)
+          else onToggle?.();
         }}
         title={tr("mail.row.select")}
       >
@@ -336,15 +345,24 @@ export function MessageList({ hidden = false }: { hidden?: boolean } = {}) {
   // a search limited to the open folder stays in that folder on Gmail
   const webmailFolder = searchScope === "current" ? folder : undefined;
 
+  // the row (its rowKey) a Shift+click counts from: the last one opened or picked. The keys, the right-click menu and the buttons change what is open or
+  // selected without a click here, so it follows both; another list starts without one.
+  const anchor = useRef<string | null>(null);
+  const selectRow = (rowKey: string, how: SelectHow) => {
+    const next = selectRows(how, rowKey, { rows: threads, checked, selected, anchor: anchor.current });
+    anchor.current = next.anchor;
+    setChecked(next.ids);
+  };
+
   const openThread = (t: ThreadSummary) => {
+    anchor.current = t.rowKey;
     if (folder === "drafts") {
       // a draft opens in Compose; the message being written is left first (saved as a draft when it holds something)
-      const shift = shiftNow(); // (Shift+click does the opposite of the setting: a window, or the pane when the setting is on)
       void (async () => {
         // (the draft the pane shows already: the pane is not left, it gets the focus, W2.11)
         // (a draft that opens in a window leaves the message in the pane alone: the windows are independent of it)
-        if (!inlineHasDraft(t.threadId) && !wantsWindow({ shift }) && !(await useStore.getState().leaveCompose())) return;
-        await openDraftThread(t.threadId, false, { shift });
+        if (!inlineHasDraft(t.threadId) && !wantsWindow({ shift: false }) && !(await useStore.getState().leaveCompose())) return;
+        await openDraftThread(t.threadId, false, { shift: false });
       })();
       return;
     }
@@ -366,6 +384,9 @@ export function MessageList({ hidden = false }: { hidden?: boolean } = {}) {
   }, [threads, folder, prefs.sortAsc, lang]); // the group names follow the language
   const revealKey = useMemo(() => (selected ? threads.find((t) => t.threadId === selected)?.rowKey ?? null : null), [threads, selected]);
   const viewKey = [folder, accountId, search, searchScope, filter, focus, prefs.sortAsc, prefs.conversations, prefs.focused].join("|");
+  useEffect(() => { anchor.current = null; }, [viewKey]);
+  useEffect(() => { if (checked.size <= 1) anchor.current = anchorFor([...checked][0] ?? selected, threads, anchor.current); }, [checked]);
+  useEffect(() => { if (selected) anchor.current = anchorFor(selected, threads, anchor.current); }, [selected]);
   // oldest-first: older mail is added at the top, so that is where the list asks for it and where its status is shown
   // re-created when what loadMore would decide changes, so the list asks again (e.g. after "Loading…" ended with the end still in view)
   // a list that shows part of the downloaded mail (filter, tab, Unread view) asks by itself only once it can be scrolled (see mayPageByItself); until then the footer button is the way
@@ -414,7 +435,8 @@ export function MessageList({ hidden = false }: { hidden?: boolean } = {}) {
         hover={<HoverActions t={it.t} />}
         onOpen={() => openThread(it.t)}
         onOpenWindow={rowWindowTarget(folder, it.t.folder) === "draft" ? () => void openDraftInWindow(it.t.threadId) : rowWindowTarget(folder, it.t.folder) === "reader" ? () => void openReader(it.t, folder) : undefined}
-        onToggle={() => toggleCheck(it.t.threadId)}
+        onToggle={() => { anchor.current = it.t.rowKey; toggleCheck(it.t.threadId); }}
+        onSelect={(how) => selectRow(it.t.rowKey, how)}
         onDragStart={mayDragRow(folder, it.t.folder) ? (e) => startRowDrag(e, it.t.threadId) : undefined}
         onDragEnd={endDrag}
         posInSet={it.pos}

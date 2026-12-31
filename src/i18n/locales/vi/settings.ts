@@ -562,6 +562,8 @@ export default defineLocale<typeof ns.en>({
   "settings.keys.calendarKeys": "Lịch: sự kiện mới, hôm nay, trước / sau, Tháng / Tuần / Lịch biểu",
   "settings.keys.editEvent": "Lịch: sửa sự kiện (hoặc nhấp đúp vào sự kiện)",
   "settings.keys.selectAll": "Chọn tất cả",
+  "settings.keys.selectRange": "Chọn tất cả thư từ thư này đến thư khác",
+  "settings.keys.selectOne": "Thêm một thư vào phần đang chọn hoặc bỏ thư đó ra",
   "settings.keys.commandBar": "Thanh lệnh",
   "settings.keys.commandBarAnywhere": "Thanh lệnh (cả khi đang soạn)",
   "settings.keys.sideMenu": "Thu gọn / mở rộng menu bên",
