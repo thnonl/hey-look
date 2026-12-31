@@ -51,4 +51,13 @@ ignore = [
     # Remove this entry when pgp allows curve25519-dalek >= 5.1.0.
     # 2026-12-03; approved by the lead
     "RUSTSEC-2026-0620",
+    # zbus 4.4.0 / zvariant 4.2.0: RUSTSEC-2026-0724, -0740 (a D-Bus message can cut the program off from D-Bus or use up its memory) and RUSTSEC-2026-0741 (zvariant: memory, panic).
+    # Only the copies of the 4.x generation, for which there is no fix. They are in Cargo.lock only through secret-service 4.0.0, an optional dependency of keyring 3.6.3 that no
+    # feature of ours turns on (we use keyring's "sync-secret-service", that is dbus-secret-service), so they are not compiled for any target:
+    # cargo tree -i zbus@4.4.0 --target all --all-features prints nothing. The zbus / zvariant we do compile (Linux) are 5.19.2 / 5.15.2, both fixed.
+    # The entries also hide these three for a zbus 5.x: do not go below 5.19.2 / 5.15.2. Remove them when keyring no longer names secret-service 4.
+    # 2026-12-31; set by the lead (1.0.22)
+    "RUSTSEC-2026-0724",
+    "RUSTSEC-2026-0740",
+    "RUSTSEC-2026-0741",
 ]
