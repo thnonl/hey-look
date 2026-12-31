@@ -240,6 +240,13 @@
   <releases>
     <!-- The version-bump commit of a release adds its entry FIRST (the newest release is the snap's version and the one the release
          workflow checks against the tag). -->
+    <release version="1.0.22" date="2026-12-31">
+      <description>
+        <p>Select several messages in the list with the mouse: click the first one, then hold Shift and click the last one, and every message in between is selected too. Ctrl+click adds or removes one message. Delete, move, mark or flag them all at once.</p>
+        <p>In Drafts, Shift+click now selects drafts instead of opening one. To open a draft in its own window, double-click it.</p>
+      </description>
+      <url>https://github.com/thnonl/hey-look/releases/tag/v1.0.22</url>
+    </release>
     <release version="1.0.21" date="2026-12-03">
       <description>
         <p>Attachments in a long conversation: each message with files now shows a paperclip with the number of files. Click it to open that message and go straight to its files. A button at the top of the conversation lists the messages that have files and takes you to each one.</p>

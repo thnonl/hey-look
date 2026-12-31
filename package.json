@@ -2,7 +2,7 @@
   "name": "hey-look",
   "private": true,
   "license": "MIT",
-  "version": "1.0.21",
+  "version": "1.0.22",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -29,7 +29,7 @@
     "@tiptap/react": "3.31.4",
     "@tiptap/starter-kit": "3.31.4",
     "date-fns": "^4.4.0",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.2",
     "lucide-react": "^1.55.0",
     "pdfjs-dist": "6.4.299",
     "react": "^19.1.0",

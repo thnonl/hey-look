@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.22 — 2026-12-31
+
+### Added
+
+- Select several messages in the list with the mouse: click the first one, then hold Shift and click the last one, and every message in between is selected too. Ctrl+click (Cmd+click on a Mac) adds or removes one message. Delete, move, mark or flag them all at once
+
+### Changed
+
+- In Drafts, Shift+click now selects drafts instead of opening one. To open a draft in its own window, double-click it
+
 ## 1.0.21 — 2026-12-03
 
 ### Added
